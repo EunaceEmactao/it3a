@@ -300,6 +300,35 @@ if ($section === 'products' && $action === 'update') {
         }
     }
 }
+// Fetch Orders
+if ($section === 'orders') {
+
+    $stmt = $pdo->query("
+        SELECT
+            orders.order_id,
+            orders.order_date,
+            orders.order_complete_date,
+            customers.customer_first_name,
+            customers.customer_last_name,
+            products.description,
+            products.price,
+            categories.category_name
+        FROM orders
+
+        INNER JOIN customers
+            ON orders.customer_id = customers.customer_id
+
+        INNER JOIN products
+            ON orders.product_id = products.product_id
+
+        LEFT JOIN categories
+            ON products.category_id = categories.category_id
+
+        ORDER BY orders.order_id DESC
+    ");
+
+    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 ?>
 
 <!DOCTYPE html>
@@ -734,6 +763,71 @@ if ($section === 'products' && $action === 'update') {
     </table>
 
 <?php endif; ?>
+<?php endif; ?>
+
+
+
+<?php if ($section === 'orders'): ?>
+
+    <h2>Orders</h2>
+
+    <table border="1" cellpadding="8">
+
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Order Date</th>
+                <th>Completed Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <?php foreach ($orders as $order): ?>
+
+                <tr>
+
+                    <td><?= htmlspecialchars($order['order_id']) ?></td>
+
+                    <td>
+                        <?= htmlspecialchars(
+                            $order['customer_first_name'] . ' ' .
+                            $order['customer_last_name']
+                        ) ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars(
+                            ($order['category_name'] ?? 'Uncategorized') .
+                            ' - ' . ($order['description'] ?? '')
+                        ) ?>
+                    </td>
+
+                    <td>₱<?= number_format((float) $order['price'], 2) ?></td>
+
+                    <td><?= htmlspecialchars($order['order_date']) ?></td>
+
+                    <td><?= htmlspecialchars($order['order_complete_date'] ?? 'Not completed') ?></td>
+
+                    <td>
+                        <?= $order['order_complete_date'] !== null
+                            ? 'Completed'
+                            : 'Pending' ?>
+                    </td>
+
+                </tr>
+
+            <?php endforeach; ?>
+
+        </tbody>
+
+    </table>
+
 <?php endif; ?>
 
 </body>
