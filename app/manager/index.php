@@ -426,8 +426,8 @@ if ($section === 'orders' && $action === 'complete') {
     <title>Titit's Crispy Lechon</title>
 </head>
 <body>
-    <h1>Lechon Ordering System</h1>
-
+    <h1>Welcome Manager!</h1>
+    <a href="../auth/signout.php">Sign Out</a>
 <nav>
     <a href="index.php?section=customers">Customers |</a> 
     <a href="index.php?section=categories">Categories |</a> 
