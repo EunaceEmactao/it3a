@@ -129,6 +129,45 @@ if ($section === 'categories' && $action === 'create') {
         }
     }
 }
+// Update Category
+if ($section === 'categories' && $action === 'update') {
+
+    $categoryId = (int) ($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM categories
+        WHERE category_id = ?
+    ");
+
+    $stmt->execute([$categoryId]);
+
+    $category = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$category) {
+        header('Location: index.php?section=categories');
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryName = trim($_POST['category_name'] ?? '');
+
+        if ($categoryName !== '') {
+
+            $stmt = $pdo->prepare("
+                UPDATE categories
+                SET category_name = ?
+                WHERE category_id = ?
+            ");
+
+            $stmt->execute([$categoryName, $categoryId]);
+
+            header('Location: index.php?section=categories');
+            exit;
+        }
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -235,7 +274,7 @@ if ($section === 'categories' && $action === 'create') {
             >
         </p>
 
-        <button type="submit">Save Changes</button>
+        <button type="submit">Save</button>
 
         <a href="index.php?section=customers">
             Cancel
@@ -269,7 +308,7 @@ if ($section === 'categories' && $action === 'create') {
             
                     <td>
                     <a href="index.php?section=customers&action=update&id=<?= $customer['customer_id'] ?>">
-                        Update
+                        Edit
                     </a>
                     |
                
@@ -313,6 +352,24 @@ if ($section === 'categories' && $action === 'create') {
 
     </form>
 
+    <?php elseif ($action === 'update' && isset($category)): ?>
+
+    <h3>Update Category</h3>
+
+    <form method="POST">
+
+        <input
+            type="text"
+            name="category_name"
+            value="<?= htmlspecialchars($category['category_name']) ?>"
+            required
+        >
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=categories">Cancel</a>
+
+    </form>
 <?php else: ?>
 
     <table border="1" cellpadding="8">
@@ -321,6 +378,7 @@ if ($section === 'categories' && $action === 'create') {
                 <th>Category ID</th>
                 <th>Category Name</th>
                 <th>Created At</th>
+                <th>Actions</th>
             </tr>
         </thead>
 
@@ -330,7 +388,14 @@ if ($section === 'categories' && $action === 'create') {
                     <td><?= htmlspecialchars($category['category_id']) ?></td>
                     <td><?= htmlspecialchars($category['category_name']) ?></td>
                     <td><?= htmlspecialchars($category['category_created_at'] ?? '') ?></td>
-                </tr>
+                
+                <td>
+                <a href="index.php?section=categories&action=update&id=<?= $category['category_id'] ?>">
+                  Edit </a>
+                |
+                <a>Delete</a>
+            </td>
+            </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
