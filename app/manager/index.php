@@ -398,6 +398,24 @@ if ($section === 'orders' && $action === 'create') {
         }
     }
 }
+
+// Complete Order
+if ($section === 'orders' && $action === 'complete') {
+
+    $orderId = (int) ($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        UPDATE orders
+        SET order_complete_date = CURRENT_TIMESTAMP
+        WHERE order_id = ?
+        AND order_complete_date IS NULL
+    ");
+
+    $stmt->execute([$orderId]);
+
+    header('Location: index.php?section=orders');
+    exit;
+}
 ?>
 
 <!DOCTYPE html>
@@ -952,9 +970,28 @@ if ($section === 'orders' && $action === 'create') {
                             : 'Pending' ?>
                     </td>
 
-                </tr>
+              
 
-            <?php endforeach; ?>
+                <td>
+
+    <?php if ($order['order_complete_date'] === null): ?>
+
+        <a
+            href="index.php?section=orders&action=complete&id=<?= $order['order_id'] ?>"
+            onclick="return confirm('Mark this order as completed?');"
+        >
+            Complete
+        </a>
+
+    <?php else: ?>
+
+        Completed
+
+    <?php endif; ?>
+
+</td>
+        </tr>     
+         <?php endforeach; ?>
 
         </tbody>
 
