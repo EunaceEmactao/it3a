@@ -233,6 +233,73 @@ if ($section === 'products' && $action === 'create') {
         }
     }
 }
+
+// Update Product
+if ($section === 'products' && $action === 'update') {
+
+    $productId = (int) ($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM products
+        WHERE product_id = ?
+    ");
+
+    $stmt->execute([$productId]);
+
+    $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$product) {
+        header('Location: index.php?section=products');
+        exit;
+    }
+
+    $stmt = $pdo->query("
+        SELECT *
+        FROM categories
+        ORDER BY category_name
+    ");
+
+    $categoryOptions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryId = ($_POST['category_id'] ?? '') !== ''? (int) $_POST['category_id']: null;
+        $description = trim($_POST['description'] ?? '');
+        $price = trim($_POST['price'] ?? '');
+        $availability = $_POST['availability'] ?? 'available';
+
+        if (
+            $description !== '' &&
+            $price !== '' &&
+            is_numeric($price) &&
+            (int) $price >= 0 &&
+            in_array($availability, ['available', 'unavailable'], true)
+        ) {
+
+            $stmt = $pdo->prepare("
+                UPDATE products
+                SET
+                    category_id = ?,
+                    description = ?,
+                    price = ?,
+                    availability = ?
+                WHERE product_id = ?
+            ");
+
+            $stmt->execute([
+                $categoryId,
+                $description,
+                (int) $price,
+                $availability,
+                $productId
+            ]);
+
+            header('Location: index.php?section=products');
+            exit;
+        }
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -546,6 +613,80 @@ if ($section === 'products' && $action === 'create') {
 
     </form>
 
+<?php elseif ($action === 'update'): ?>
+
+    <h3>Update Product</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>Category</label><br>
+
+            <select name="category_id">
+                <option value="">-- Select Category --</option>
+
+                <?php foreach ($categoryOptions as $category): ?>
+
+                    <option
+                        value="<?= $category['category_id'] ?>"
+                        <?= $product['category_id'] == $category['category_id'] ? 'selected' : '' ?>
+                    >
+                        <?= htmlspecialchars($category['category_name']) ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <p>
+            <label>Description / Weight Range</label><br>
+
+            <input
+                type="text"
+                name="description"
+                value="<?= htmlspecialchars($product['description']) ?>"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Price</label><br>
+
+            <input
+                type="number"
+                name="price"
+                value="<?= $product['price'] ?>"
+                min="0"
+                step="1"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Availability</label><br>
+
+            <select name="availability">
+
+                <option value="available"
+                    <?= $product['availability'] === 'available' ? 'selected' : '' ?>>
+                    Available
+                </option>
+
+                <option value="unavailable"
+                    <?= $product['availability'] === 'unavailable' ? 'selected' : '' ?>>
+                    Unavailable
+                </option>
+
+            </select>
+        </p>
+
+        <button type="submit">Update</button>
+
+        <a href="index.php?section=products">Cancel</a>
+
+    </form>
+    
 <?php else: ?>
 
     <table border="1" cellpadding="8">
@@ -579,8 +720,14 @@ if ($section === 'products' && $action === 'create') {
                     <td><?= htmlspecialchars($product['availability']) ?></td>
 
                     <td><?= htmlspecialchars($product['product_created_at'] ?? '') ?></td>
+                    <td>
+                    <a href="index.php?section=products&action=update&id=<?= $product['product_id'] ?>">
+                    Edit
+                    </a>
+                     |
+                <a>Delete</a>
+            </td>
                 </tr>
-
             <?php endforeach; ?>
         </tbody>
 
