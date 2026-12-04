@@ -96,6 +96,17 @@ if ($section === 'customers' && $action === 'update') {
     }
 }
 
+// Fetch Categories
+if ($section === 'categories') {
+
+    $stmt = $pdo->query("
+        SELECT *
+        FROM categories
+        ORDER BY category_id DESC
+    ");
+
+    $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}   
 ?>
 
 <!DOCTYPE html>
@@ -221,6 +232,7 @@ if ($section === 'customers' && $action === 'update') {
                 <th>Last Name</th>
                 <th>Address</th>
                 <th>Created At</th>
+                <th>Actions</th>
             </tr>
         </thead>
 
@@ -248,6 +260,32 @@ if ($section === 'customers' && $action === 'update') {
 </table>
 
 <?php endif; ?>
+<?php endif; ?>
+
+<?php if ($section === 'categories'): ?>
+
+    <h2>Categories</h2>
+
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>Category ID</th>
+                <th>Category Name</th>
+                <th>Created At</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($categories as $category): ?>
+                <tr>
+                    <td><?= htmlspecialchars($category['category_id']) ?></td>
+                    <td><?= htmlspecialchars($category['category_name']) ?></td>
+                    <td><?= htmlspecialchars($category['category_created_at'] ?? '') ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+
 <?php endif; ?>
 </body>
 </html>
