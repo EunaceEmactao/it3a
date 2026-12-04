@@ -17,6 +17,38 @@ if ($section === 'customers') {
     $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// Create Customer
+if ($section === 'customers' && $action === 'create') {
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $firstName = trim($_POST['customer_first_name'] ?? '');
+        $lastName = trim($_POST['customer_last_name'] ?? '');
+        $address = trim($_POST['customer_address'] ?? '');
+
+        if ($firstName !== '' && $lastName !== '' && $address !== '') {
+
+            $stmt = $pdo->prepare("
+                INSERT INTO customers (
+                    customer_first_name,
+                    customer_last_name,
+                    customer_address
+                )
+                VALUES (?, ?, ?)
+            ");
+
+            $stmt->execute([
+                $firstName,
+                $lastName,
+                $address
+            ]);
+            //$_SESSION['alert'] = 'Customer Saved Successfully';
+            header('Location: index.php?section=customers');
+            exit;
+        }
+    }
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -41,6 +73,53 @@ if ($section === 'customers') {
 <?php if ($section === 'customers'): ?>
 
     <h2>Customers</h2>
+    <p>
+    <a href="index.php?section=customers&action=create">
+        Add Customer
+    </a>
+</p>
+<?php if ($action === 'create'): ?>
+
+    <h3>Add Customer</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>First Name</label><br>
+            <input
+                type="text"
+                name="customer_first_name"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Last Name</label><br>
+            <input
+                type="text"
+                name="customer_last_name"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Address</label><br>
+            <input
+                type="text"
+                name="customer_address"
+                required
+            >
+        </p>
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=customers">
+            Cancel
+        </a>
+
+    </form>
+
+<?php else: ?>
 
     <table border="1" cellpadding="8">
         <thead>
@@ -66,6 +145,7 @@ if ($section === 'customers') {
         </tbody>
     </table>
 
+<?php endif; ?>
 <?php endif; ?>
 </body>
 </html>
