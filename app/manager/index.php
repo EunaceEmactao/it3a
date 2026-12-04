@@ -329,6 +329,75 @@ if ($section === 'orders') {
 
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
+// Create Order
+if ($section === 'orders' && $action === 'create') {
+
+    // Fetch customers
+    $stmt = $pdo->query("
+        SELECT
+            customer_id,
+            customer_first_name,
+            customer_last_name
+        FROM customers
+        ORDER BY customer_last_name
+    ");
+
+    $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch available products
+    $stmt = $pdo->query("
+        SELECT
+            products.product_id,
+            products.description,
+            products.price,
+            categories.category_name
+        FROM products
+        LEFT JOIN categories
+            ON products.category_id = categories.category_id
+        WHERE products.availability = 'available'
+        ORDER BY categories.category_name
+    ");
+
+    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $customerId = (int) ($_POST['customer_id'] ?? 0);
+        $productId = (int) ($_POST['product_id'] ?? 0);
+
+        if ($customerId > 0 && $productId > 0) {
+
+            $stmt = $pdo->prepare("
+                SELECT product_id
+                FROM products
+                WHERE product_id = ?
+                AND availability = 'available'
+            ");
+
+            $stmt->execute([$productId]);
+
+            if ($stmt->fetch()) {
+
+                $stmt = $pdo->prepare("
+                    INSERT INTO orders (
+                        customer_id,
+                        product_id
+                    )
+                    VALUES (?, ?)
+                ");
+
+                $stmt->execute([
+                    $customerId,
+                    $productId
+                ]);
+
+                header('Location: index.php?section=orders');
+                exit;
+            }
+        }
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -766,10 +835,73 @@ if ($section === 'orders') {
 <?php endif; ?>
 
 
-
 <?php if ($section === 'orders'): ?>
 
     <h2>Orders</h2>
+
+    <a href="index.php?section=orders&action=create">
+    Create Order
+</a>
+
+<?php if ($action === 'create'): ?>
+
+    <h3>Create Order</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>Customer</label><br>
+
+            <select name="customer_id" required>
+
+                <option value="">-- Select Customer --</option>
+
+                <?php foreach ($customers as $customer): ?>
+
+                    <option value="<?= $customer['customer_id'] ?>">
+
+                        <?= htmlspecialchars(
+                            $customer['customer_first_name'] . ' ' .
+                            $customer['customer_last_name']
+                        ) ?>
+
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <p>
+            <label>Product</label><br>
+
+            <select name="product_id" required>
+
+                <option value="">-- Select Product --</option>
+
+                <?php foreach ($products as $product): ?>
+
+                    <option value="<?= $product['product_id'] ?>">
+
+                        <?= htmlspecialchars(
+                            ($product['category_name'] ?? 'Uncategorized') .
+                            ' - ' . ($product['description'] ?? '') .
+                            ' - ₱' . number_format((float) $product['price'], 2)
+                        ) ?>
+
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <button type="submit">Place Order</button>
+
+        <a href="index.php?section=orders">Cancel</a>
+
+    </form>
+<?php else: ?>
 
     <table border="1" cellpadding="8">
 
@@ -828,6 +960,7 @@ if ($section === 'orders') {
 
     </table>
 
+<?php endif; ?>
 <?php endif; ?>
 
 </body>
