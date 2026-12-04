@@ -107,6 +107,28 @@ if ($section === 'categories') {
 
     $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }   
+
+// Create Category
+if ($section === 'categories' && $action === 'create') {
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryName = trim($_POST['category_name'] ?? '');
+
+        if ($categoryName !== '') {
+
+            $stmt = $pdo->prepare("
+                INSERT INTO categories (category_name)
+                VALUES (?)
+            ");
+
+            $stmt->execute([$categoryName]);
+
+            header('Location: index.php?section=categories');
+            exit;
+        }
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -265,6 +287,33 @@ if ($section === 'categories') {
 <?php if ($section === 'categories'): ?>
 
     <h2>Categories</h2>
+    <a href="index.php?section=categories&action=create">
+    Add Category
+    </a>
+
+    
+<?php if ($action === 'create'): ?>
+
+    <h3>Add Category</h3>
+
+    <form method="POST">
+
+        <label>Category Name</label><br>
+
+        <input type="text"
+            name="category_name"
+            required
+        />
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=categories">
+            Cancel
+        </a>
+
+    </form>
+
+<?php else: ?>
 
     <table border="1" cellpadding="8">
         <thead>
@@ -287,5 +336,7 @@ if ($section === 'categories') {
     </table>
 
 <?php endif; ?>
+<?php endif; ?>
+
 </body>
 </html>
