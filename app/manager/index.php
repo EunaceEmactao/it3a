@@ -49,6 +49,53 @@ if ($section === 'customers' && $action === 'create') {
     }
 }
 
+// Update Customer
+if ($section === 'customers' && $action === 'update') {
+
+    $customerId = (int) ($_GET['id'] ?? 0);
+
+    //retrieve customer information
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM customers
+        WHERE customer_id = ?
+    ");
+
+    $stmt->execute([$customerId]);
+
+    $customer = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    //update customer information
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $firstName = trim($_POST['customer_first_name'] ?? '');
+        $lastName = trim($_POST['customer_last_name'] ?? '');
+        $address = trim($_POST['customer_address'] ?? '');
+
+        if ($firstName !== '' && $lastName !== '' && $address !== '') {
+
+            $stmt = $pdo->prepare("
+                UPDATE customers
+                SET
+                    customer_first_name = ?,
+                    customer_last_name = ?,
+                    customer_address = ?
+                WHERE customer_id = ?
+            ");
+
+            $stmt->execute([
+                $firstName,
+                $lastName,
+                $address,
+                $customerId
+            ]);
+
+            header('Location: index.php?section=customers');
+            exit;
+        }
+    }
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -118,6 +165,51 @@ if ($section === 'customers' && $action === 'create') {
         </a>
 
     </form>
+<?php elseif($action==='update'): ?>
+
+    <h2>Update Customer</h2>
+    <h2><?=  htmlspecialchars($customer['customer_first_name'])?></h2>
+
+     <form method="POST">
+
+        <p>
+            <label>First Name</label><br>
+            <input
+                type="text"
+                name="customer_first_name"
+                value="<?= htmlspecialchars($customer['customer_first_name']) ?>"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Last Name</label><br>
+            <input
+                type="text"
+                name="customer_last_name"
+                value="<?= htmlspecialchars($customer['customer_last_name']) ?>"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Address</label><br>
+            <input
+                type="text"
+                name="customer_address"
+                value="<?= htmlspecialchars($customer['customer_address']) ?>"
+                required
+            >
+        </p>
+
+        <button type="submit">Save Changes</button>
+
+        <a href="index.php?section=customers">
+            Cancel
+        </a>
+
+    </form>
+
 
 <?php else: ?>
 
@@ -140,10 +232,20 @@ if ($section === 'customers' && $action === 'create') {
                     <td><?= htmlspecialchars($customer['customer_last_name']) ?></td>
                     <td><?= htmlspecialchars($customer['customer_address']) ?></td>
                     <td><?= htmlspecialchars($customer['customer_created_at']) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
+            
+                    <td>
+                    <a href="index.php?section=customers&action=update&id=<?= $customer['customer_id'] ?>">
+                        Update
+                    </a>
+                    |
+               
+                      <a>Delete</a>
+                    
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>
 
 <?php endif; ?>
 <?php endif; ?>
