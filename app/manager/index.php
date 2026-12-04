@@ -184,6 +184,55 @@ if ($section === 'products') {
 
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
+// Create Product
+if ($section === 'products' && $action === 'create') {
+
+    $stmt = $pdo->query("
+        SELECT *
+        FROM categories
+        ORDER BY category_name
+    ");
+
+    $categoryOptions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryId = ($_POST['category_id'] ?? '') !== '' ? (int) $_POST['category_id']: null;
+        $description = trim($_POST['description'] ?? '');
+        $price = trim($_POST['price'] ?? '');
+        $availability = $_POST['availability'] ?? 'available';
+
+        if (
+            $description !== '' &&
+            $price !== '' &&
+            is_numeric($price) &&
+            (int) $price >= 0 &&
+            in_array($availability, ['available', 'unavailable'], true)
+        ) {
+
+            $stmt = $pdo->prepare("
+                INSERT INTO products (
+                    category_id,
+                    description,
+                    price,
+                    availability
+                )
+                VALUES (?, ?, ?, ?)
+            ");
+
+            $stmt->execute([
+                $categoryId,
+                $description,
+                (int) $price,
+                $availability
+            ]);
+
+            header('Location: index.php?section=products');
+            exit;
+        }
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -339,6 +388,10 @@ if ($section === 'products') {
 <?php endif; ?>
 <?php endif; ?>
 
+
+
+
+
 <?php if ($section === 'categories'): ?>
 
     <h2>Categories</h2>
@@ -419,9 +472,81 @@ if ($section === 'products') {
 <?php endif; ?>
 <?php endif; ?>
 
+
+
+
+
 <?php if ($section === 'products'): ?>
 
     <h2>Products</h2>
+    <a href="index.php?section=products&action=create">
+    Add Product
+    </a>
+
+    <?php if ($action === 'create'): ?>
+
+    <h3>Add Product</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>Category</label><br>
+
+            <select name="category_id">
+                <option value="">-- Select Category --</option>
+
+                <?php foreach ($categoryOptions as $category): ?>
+
+                    <option value="<?= $category['category_id'] ?>">
+                        <?= htmlspecialchars($category['category_name']) ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <p>
+            <label>Description / Weight Range</label><br>
+
+            <input
+                type="text"
+                name="description"  
+                required
+            >
+        </p>
+
+        <p>
+            <label>Price</label><br>
+
+            <input
+                type="number"
+                name="price"
+                min="0"
+                step="1"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Availability</label><br>
+
+            <select name="availability">
+
+                <option value="available">Available</option>
+
+                <option value="unavailable">Unavailable</option>
+
+            </select>
+        </p>
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=products">Cancel</a>
+
+    </form>
+
+<?php else: ?>
 
     <table border="1" cellpadding="8">
 
@@ -461,6 +586,7 @@ if ($section === 'products') {
 
     </table>
 
+<?php endif; ?>
 <?php endif; ?>
 
 </body>
