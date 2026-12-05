@@ -1,873 +1,1004 @@
-
-
 <?php
 require_once '../../config/config.php';
 
-
-
-// Determine current section
-$section = $_GET['section'] ??'students';
-
-// Determine CRUD Operation
+$section = $_GET['section'] ?? 'customers';
 $action = $_GET['action'] ?? '';
 
-// Fetch Students
-if($section==='students'){
-    
-    $stmt = $pdo->query("
-        SELECT *
-        FROM students
-        ORDER BY student_id DESC
-    ");
 
-    $students = $stmt->fetchAll();
-}
-
-// Fetch books
-if($section==='books'){
+// Fetch Customers
+if ($section === 'customers') {
 
     $stmt = $pdo->query("
         SELECT *
-        FROM books
-        ORDER BY book_id DESC
+        FROM customers
+        ORDER BY customer_id DESC
     ");
 
-    $books = $stmt->fetchAll();
+    $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// Create Customer
+if ($section === 'customers' && $action === 'create') {
 
-//Create Student
-if($section==='students' && $action==='create'){
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-         
-        $firstName = trim($_POST['student_first_name'] ?? '');
-        $lastName = trim($_POST['student_last_name'] ?? '');
-        $course = trim($_POST['student_course'] ?? '');
+        $firstName = trim($_POST['customer_first_name'] ?? '');
+        $lastName = trim($_POST['customer_last_name'] ?? '');
+        $address = trim($_POST['customer_address'] ?? '');
 
-        if($firstName !== '' && $lastName !== '' && $course !== ''){
+        if ($firstName !== '' && $lastName !== '' && $address !== '') {
 
-            $sql=("
-                INSERT INTO students (
-                student_first_name,
-                student_last_name,
-                student_course
+            $stmt = $pdo->prepare("
+                INSERT INTO customers (
+                    customer_first_name,
+                    customer_last_name,
+                    customer_address
                 )
-                VALUES (?,?,?)
+                VALUES (?, ?, ?)
             ");
-            $stmt = $pdo->prepare($sql);
 
             $stmt->execute([
                 $firstName,
                 $lastName,
-                $course
+                $address
             ]);
-
-        //$_SESSION['alert'] = 'Student Saved Successfully';
-
-            header("Location: index.php?section=students");
+            //$_SESSION['alert'] = 'Customer Saved Successfully';
+            header('Location: index.php?section=customers');
             exit;
-         }
-
+        }
     }
-
 }
 
-if($section==='books' && $action==='create'){
+// Update Customer
+if ($section === 'customers' && $action === 'update') {
 
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-         
-        $bookTitle = trim($_POST['book_title'] ?? '');
-        $bookAuthor = trim($_POST['book_author'] ?? '');
-        $bookCategory = trim($_POST['book_category'] ?? '');
+    $customerId = (int) ($_GET['id'] ?? 0);
 
-        if($bookTitle !== '' && $bookAuthor !== '' && $bookCategory !== ''){
+    //retrieve customer information
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM customers
+        WHERE customer_id = ?
+    ");
 
-            $sql=("
-                INSERT INTO books (
-                book_title,
-                book_author,
-                book_category
-                )
-                VALUES (?,?,?)
+    $stmt->execute([$customerId]);
+
+    $customer = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    //update customer information
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $firstName = trim($_POST['customer_first_name'] ?? '');
+        $lastName = trim($_POST['customer_last_name'] ?? '');
+        $address = trim($_POST['customer_address'] ?? '');
+
+        if ($firstName !== '' && $lastName !== '' && $address !== '') {
+
+            $stmt = $pdo->prepare("
+                UPDATE customers
+                SET
+                    customer_first_name = ?,
+                    customer_last_name = ?,
+                    customer_address = ?
+                WHERE customer_id = ?
             ");
-            $stmt = $pdo->prepare($sql);
 
             $stmt->execute([
-                $bookTitle,
-                $bookAuthor,
-                $bookCategory
+                $firstName,
+                $lastName,
+                $address,
+                $customerId
             ]);
 
-        //$_SESSION['alert'] = 'Book Saved Successfully';
-
-            header("Location: index.php?section=books");
+            header('Location: index.php?section=customers');
             exit;
-         }
-
-    }
-}
-
-//Update Student
-if($section ==='students' && $action === 'update'){
-    $studentId = (int) ($_GET['id'] ?? 0);
-
-
-    //retrieve student information
-
-    $stmt= $pdo->prepare("
-    SELECT *
-    FROM students
-    WHERE student_id = ?
-
-    ");
-
-    $stmt->execute([$studentId]);
-
-    $student = $stmt->fetch();
-
-    //update student information
-
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-
-    $firstName = trim($_POST['student_first_name'] ?? '');
-    $lastName = trim($_POST['student_last_name'] ?? '');
-    $course = trim($_POST['student_course'] ?? '');
-
-    if($firstName !== '' && $lastName !== '' && $course!==''){
-        $sql=("
-        UPDATE students
-        SET 
-            student_first_name=?,
-            student_last_name=?,
-            student_course=?
-        WHERE student_id=?
-        ");
-
-        $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            $firstName,
-            $lastName,
-            $course,
-            $studentId
-        ]);
-
-        $_SESSION['alert'] = 'Student updated successfully';
-
-        header("Location: index.php?section=students");
-        exit;
-    }
-    }
-
-
-
-
-
-}
-
-//Update Book
-
-if($section ==='books' && $action === 'update'){
-    $bookId= (int) ($_GET['id'] ?? 0);
-
-
-    //retrieve book information
-
-    $stmt= $pdo->prepare("
-    SELECT *
-    FROM books
-    WHERE book_id = ?
-
-    ");
-
-    $stmt->execute([$bookId]);
-
-    $book = $stmt->fetch();
-
-    //update book information
-
-   if($_SERVER['REQUEST_METHOD'] === 'POST'){
-         
-        $bookTitle = trim($_POST['book_title'] ?? '');
-        $bookAuthor = trim($_POST['book_author'] ?? '');
-        $bookCategory = trim($_POST['book_category'] ?? '');
-
-        if($bookTitle !== '' && $bookAuthor !== '' && $bookCategory !== ''){
-        $sql=("
-        UPDATE books
-        SET 
-            book_title=?,
-            book_author=?,
-            book_category=?
-        WHERE book_id=?
-        ");
-
-        $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            $bookTitle,
-            $bookAuthor,
-            $bookCategory,
-            $bookId
-        ]);
-
-        $_SESSION['alert'] = 'book updated successfully';
-
-        header("Location: index.php?section=books");
-        exit;
-    }
-    }
-
-
-
-
-}
-
-
-//Fetch Borrow Records
-if($section === 'borrow'){
-    //Fetch Students for borrow form
-    $stmt=$pdo->query("
-        SELECT 
-            student_id,
-            student_first_name,
-            student_last_name
-        FROM students
-        ORDER BY student_last_name,student_first_name
-    ");
-
-    $students = $stmt->fetchAll();
-    //Fetch Books for borrow form
-    $stmt=$pdo->query("
-    SELECT 
-        book_id,
-        book_title,
-        book_author
-    FROM books
-    ORDER BY book_title
-    ");
-
-    $books = $stmt->fetchAll();
-
-
-
-
-
-        // Fetch Borrow Records for table
-    $stmt = $pdo->query("
-        SELECT
-            borrow.borrow_id,
-            borrow.borrow_date,
-            borrow.borrow_return_date,
-            students.student_first_name,
-            students.student_last_name,
-            books.book_title,
-            books.book_author
-        FROM borrow
-        INNER JOIN students
-            ON borrow.student_id = students.student_id
-        INNER JOIN books
-            ON borrow.book_id = books.book_id
-        ORDER BY borrow.borrow_id DESC
-    ");
-
-    $borrows = $stmt->fetchAll();
-
-
-}
-
-
-
-
-
-
-//Borrow a book
-if($section==='borrow' && $action=="create"){
-
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $studentId = (int)($_POST['student_id'] ?? 0);
-    $bookId = (int)($_POST['book_id'] ?? 0);
-    
-    if($studentId > 0 && $bookId > 0){
-
-        //check if student has an unreturned book
-        $stmt = $pdo->prepare("
-            SELECT borrow_id
-            FROM borrow
-            WHERE student_id=?
-            AND borrow_return_date is NULL
-            LIMIT 1
-
-        ");
-
-        $stmt->execute([$studentId]);
-        $studentBorrow = $stmt->fetch();
-
-     if($studentBorrow){
-        $_SESSION['alert'] = 'This student cannot borrow another book because a previous books has not been returned';
-     } else {
-        //Check if book is already returned
-        $stmt = $pdo->prepare("
-        SELECT borrow_id
-        FROM borrow
-        WHERE book_id=?
-            AND borrow_return_date is NULL
-        LIMIT 1
-        ");
-        
-        $stmt->execute([$bookId]);
-        $borrowBook = $stmt->fetch();
-
-        if($bookBorrow){
-        $_SESSION['alert'] = 'This book cannot be borrowed because it has not been returned';
-        } else {
-
-        //create borrow record finally
-        $stmt = $pdo->prepare("
-        INSERT INTO borrow(
-        student_id,
-        book_id
-        )
-        VALUES(?,?)
-
-        ");
-
-
-        $stmt->execute([
-            $studentId,
-            $bookId
-
-        ]);
-
-        $_SESSION['alert'] = 'Book borrowed successfully';
         }
-     }
-
-     header("Location: index.php?section=borrow");
-     exit;
-
     }
-    }
-
-
-     $section = $_GET['section'] ?? 'students';
-     $action = $_GET['action'] ?? '';
-    $borrows = [];
-   
-
 }
 
-//return a book 
-if($section==='borrow' && $action==='return'){
-    $borrowId = (int) ($_GET['id'] ?? 0);
-    
+// Fetch Categories
+if ($section === 'categories') {
+
+    $stmt = $pdo->query("
+        SELECT *
+        FROM categories
+        ORDER BY category_id DESC
+    ");
+
+    $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}   
+
+// Create Category
+if ($section === 'categories' && $action === 'create') {
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryName = trim($_POST['category_name'] ?? '');
+
+        if ($categoryName !== '') {
+
+            $stmt = $pdo->prepare("
+                INSERT INTO categories (category_name)
+                VALUES (?)
+            ");
+
+            $stmt->execute([$categoryName]);
+
+            header('Location: index.php?section=categories');
+            exit;
+        }
+    }
+}
+// Update Category
+if ($section === 'categories' && $action === 'update') {
+
+    $categoryId = (int) ($_GET['id'] ?? 0);
 
     $stmt = $pdo->prepare("
-    UPDATE borrow
-    SET borrow_return_date = CURRENT_TIMESTAMP
-    WHERE borrow_id=?
+        SELECT *
+        FROM categories
+        WHERE category_id = ?
     ");
 
-    $stmt ->execute([$borrowId]);
+    $stmt->execute([$categoryId]);
 
+    $category = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    $_SESSION['alert'] = 'Book returned successfully.';
+    if (!$category) {
+        header('Location: index.php?section=categories');
+        exit;
+    }
 
-    header("Location: index.php?section=borrow");
-    exit;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryName = trim($_POST['category_name'] ?? '');
+
+        if ($categoryName !== '') {
+
+            $stmt = $pdo->prepare("
+                UPDATE categories
+                SET category_name = ?
+                WHERE category_id = ?
+            ");
+
+            $stmt->execute([$categoryName, $categoryId]);
+
+            header('Location: index.php?section=categories');
+            exit;
+        }
+    }
 }
 
+// Fetch Products
+if ($section === 'products') {
 
+    $stmt = $pdo->query("
+        SELECT
+            products.*,
+            categories.category_name
+        FROM products
+        LEFT JOIN categories
+            ON products.category_id = categories.category_id
+        ORDER BY products.product_id DESC
+    ");
 
+    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
+// Create Product
+if ($section === 'products' && $action === 'create') {
 
+    $stmt = $pdo->query("
+        SELECT *
+        FROM categories
+        ORDER BY category_name
+    ");
+
+    $categoryOptions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryId = ($_POST['category_id'] ?? '') !== '' ? (int) $_POST['category_id']: null;
+        $description = trim($_POST['description'] ?? '');
+        $price = trim($_POST['price'] ?? '');
+        $availability = $_POST['availability'] ?? 'available';
+
+        if (
+            $description !== '' &&
+            $price !== '' &&
+            is_numeric($price) &&
+            (int) $price >= 0 &&
+            in_array($availability, ['available', 'unavailable'], true)
+        ) {
+
+            $stmt = $pdo->prepare("
+                INSERT INTO products (
+                    category_id,
+                    description,
+                    price,
+                    availability
+                )
+                VALUES (?, ?, ?, ?)
+            ");
+
+            $stmt->execute([
+                $categoryId,
+                $description,
+                (int) $price,
+                $availability
+            ]);
+
+            header('Location: index.php?section=products');
+            exit;
+        }
+    }
+}
+
+// Update Product
+if ($section === 'products' && $action === 'update') {
+
+    $productId = (int) ($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM products
+        WHERE product_id = ?
+    ");
+
+    $stmt->execute([$productId]);
+
+    $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$product) {
+        header('Location: index.php?section=products');
+        exit;
+    }
+
+    $stmt = $pdo->query("
+        SELECT *
+        FROM categories
+        ORDER BY category_name
+    ");
+
+    $categoryOptions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $categoryId = ($_POST['category_id'] ?? '') !== ''? (int) $_POST['category_id']: null;
+        $description = trim($_POST['description'] ?? '');
+        $price = trim($_POST['price'] ?? '');
+        $availability = $_POST['availability'] ?? 'available';
+
+        if (
+            $description !== '' &&
+            $price !== '' &&
+            is_numeric($price) &&
+            (int) $price >= 0 &&
+            in_array($availability, ['available', 'unavailable'], true)
+        ) {
+
+            $stmt = $pdo->prepare("
+                UPDATE products
+                SET
+                    category_id = ?,
+                    description = ?,
+                    price = ?,
+                    availability = ?
+                WHERE product_id = ?
+            ");
+
+            $stmt->execute([
+                $categoryId,
+                $description,
+                (int) $price,
+                $availability,
+                $productId
+            ]);
+
+            header('Location: index.php?section=products');
+            exit;
+        }
+    }
+}
+// Fetch Orders
+if ($section === 'orders') {
+
+    $stmt = $pdo->query("
+        SELECT
+            orders.order_id,
+            orders.order_date,
+            orders.order_complete_date,
+            customers.customer_first_name,
+            customers.customer_last_name,
+            products.description,
+            products.price,
+            categories.category_name
+        FROM orders
+
+        INNER JOIN customers
+            ON orders.customer_id = customers.customer_id
+
+        INNER JOIN products
+            ON orders.product_id = products.product_id
+
+        LEFT JOIN categories
+            ON products.category_id = categories.category_id
+
+        ORDER BY orders.order_id DESC
+    ");
+
+    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Create Order
+if ($section === 'orders' && $action === 'create') {
+
+    // Fetch customers
+    $stmt = $pdo->query("
+        SELECT
+            customer_id,
+            customer_first_name,
+            customer_last_name
+        FROM customers
+        ORDER BY customer_last_name
+    ");
+
+    $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch available products
+    $stmt = $pdo->query("
+        SELECT
+            products.product_id,
+            products.description,
+            products.price,
+            categories.category_name
+        FROM products
+        LEFT JOIN categories
+            ON products.category_id = categories.category_id
+        WHERE products.availability = 'available'
+        ORDER BY categories.category_name
+    ");
+
+    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $customerId = (int) ($_POST['customer_id'] ?? 0);
+        $productId = (int) ($_POST['product_id'] ?? 0);
+
+        if ($customerId > 0 && $productId > 0) {
+
+            $stmt = $pdo->prepare("
+                SELECT product_id
+                FROM products
+                WHERE product_id = ?
+                AND availability = 'available'
+            ");
+
+            $stmt->execute([$productId]);
+
+            if ($stmt->fetch()) {
+
+                $stmt = $pdo->prepare("
+                    INSERT INTO orders (
+                        customer_id,
+                        product_id
+                    )
+                    VALUES (?, ?)
+                ");
+
+                $stmt->execute([
+                    $customerId,
+                    $productId
+                ]);
+
+                header('Location: index.php?section=orders');
+                exit;
+            }
+        }
+    }
+}
+
+// Complete Order
+if ($section === 'orders' && $action === 'complete') {
+
+    $orderId = (int) ($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        UPDATE orders
+        SET order_complete_date = CURRENT_TIMESTAMP
+        WHERE order_id = ?
+        AND order_complete_date IS NULL
+    ");
+
+    $stmt->execute([$orderId]);
+
+    header('Location: index.php?section=orders');
+    exit;
+}
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Library System</title>
+    <title>Titit's Crispy Lechon</title>
 </head>
 <body>
+    <h1>Welcome Manager!</h1>
+    <a href="../auth/signout.php">Sign Out</a>
+<nav>
+    <a href="index.php?section=customers">Customers |</a> 
+    <a href="index.php?section=categories">Categories |</a> 
+    <a href="index.php?section=products">Products |</a> 
+    <a href="index.php?section=orders">Orders |</a>
+</nav>
 
-    <h1>Simple Library System</h1>
-    <nav>
-        <a href="index.php?section=students">Students |</a>
-        <a href="index.php?section=books">Books |</a>
-        <a href="index.php?section=borrow">Borrow |</a>
-    </nav>
-    <hr>
-    <?php if($section === 'students'): ?>
-        <h1>Students</h1>
+<hr>
+
+<?php if ($section === 'customers'): ?>
+
+    <h2>Customers</h2>
+    <p>
+    <a href="index.php?section=customers&action=create">
+        Add Customer
+    </a>
+</p>
+<?php if ($action === 'create'): ?>
+
+    <h3>Add Customer</h3>
+
+    <form method="POST">
+
         <p>
-            <a href="index.php?section=students&action=create">
-                Add Student
-            </a>
-
+            <label>First Name</label><br>
+            <input
+                type="text"
+                name="customer_first_name"
+                required
+            >
         </p>
 
-        <?php if($action==='create'): ?>
-       
-            <h2> Add Student </h2> 
-        
-        <form method="POST">
-                <p>
-                    <label>First Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_first_name"
-                        required
-                    />
-                </p>
-
-
-                <p>
-                    <label>Last Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_last_name"
-                        required
-                    />
-                </p>
-
-                <p>
-                    <label>Course</label>
-                    <br>
-                    <input type="text"
-                        name="student_course"
-                        required
-                    />
-                </p>
-
-                <button type="submit">
-                    Save
-                </button>
-
-                <a href="index.php?section=students">
-                    Cancel
-                 </a>
-
-        </form>
-        
-        <?php elseif($action==='update'): ?>
-
-          <h2> Update Student</h2>
-          <h2><?=  htmlspecialchars($student['student_first_name'])?></h2>
-
-                <form method="POST">
-                <p>
-                    <label>First Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_first_name"
-                        value="<?=  htmlspecialchars($student['student_first_name'])?>"
-                        required
-                    />
-                </p>
-
-
-                <p>
-                    <label>Last Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_last_name"
-                         value="<?=  htmlspecialchars($student['student_last_name'])?>"
-                        required
-                    />
-                </p>
-
-                <p>
-                    <label>Course</label>
-                    <br>
-                    <input type="text"
-                        name="student_course"
-                         value="<?=  htmlspecialchars($student['student_course'])?>"
-                        required
-                    />
-                </p>
-
-                <button type="submit">
-                    Save
-                </button>
-
-                <a href="index.php?section=students">
-                    Cancel
-                 </a>
-
-            </form>
-
-        <?php else: ?>   
-
-            <table border="1" cellpadding="8">
-                <thead>
-                     <tr>
-                    <th>ID</th>
-                    <th>First Name</th>
-                    <th>Last Name</th>
-                    <th>Course</th>
-                    <th>Created at</th>
-                    <th>Actions</th>
-                     </tr>
-             </thead>
-                <tbody>
-                  <?php foreach($students as $student): ?>
-                    <tr>
-                        <td>
-                            <?=htmlspecialchars($student['student_id']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($student['student_first_name']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($student['student_last_name']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($student['student_course']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($student['student_created_at']) ?>
-                        </td>
-                         <td>
-                            <a href="index.php?section=students&action=update&id=<?= $student['student_id'] ?>">Edit</a>
-                            |
-
-
-                             
-                            <a>Delete</a>
-                        </td>
-                    </tr>
-                  <?php endforeach?>
-                </tbody>
-            </table>
-
-        <?php endif;?>
-
-    <?php endif;?>
-
-
-    <?php if($section === 'books'): ?>
-        <h1>Books</h1>
         <p>
-        <a href="index.php?section=books&action=create">
-            Add Book</a>
-
+            <label>Last Name</label><br>
+            <input
+                type="text"
+                name="customer_last_name"
+                required
+            >
         </p>
 
-        <?php if($action==='create'): ?>
-            <h2>Add Books</h2>
-
-
-<form method="POST">
-            <p>
-            <label>Book Title</label>
-            <br>
-            <input type="text"
-                    name="book_title"
-                    required
-                    />
-            </p>
-                    <p>
-            <label>Book Author</label>
-            <br>
-            <input type="text"
-                    name="book_author"
-                    required
-                    />
-            </p>
         <p>
-            <label>Book Category</label>
-            <br>
-            <input type="text"
-                    name="book_category"
-                    required
-                    />
-            </p>
+            <label>Address</label><br>
+            <input
+                type="text"
+                name="customer_address"
+                required
+            >
+        </p>
 
-            <button type="submit">
-                save
-            </button>
+        <button type="submit">Save</button>
 
-            <a href= "index.php?sction=books">
-                Cancel
-            </a>
+        <a href="index.php?section=customers">
+            Cancel
+        </a>
 
-</form>
-
+    </form>
 <?php elseif($action==='update'): ?>
 
-          <h2> Update Book</h2>
-          <h2><?=  htmlspecialchars($book['book_title'])?></h2>
+    <h2>Update Customer</h2>
+    <h2><?=  htmlspecialchars($customer['customer_first_name'])?></h2>
 
      <form method="POST">
-             <p>
-             <label>Book Title</label>
-                <br>
-                <input type="text"
-                    name="book_title"
-                    value="<?=  htmlspecialchars($book['book_title'])?>"
-                    required
-                    />
-             </p>
-                    <p>
-              <label>Book Author</label>
-             <br>
-                <input type="text"
-                    name="book_author"
-                    value="<?=  htmlspecialchars($book['book_author'])?>"
-                    required
-                    />
-             </p>
-            <p>
-                <label>Book Category</label>
-                <br>
-                <input type="text"
-                    name="book_category"
-                    value="<?=  htmlspecialchars($book['book_category'])?>"
-                    required
-                    />
-             </p>
 
-                <button type="submit">
-                    Save
-                </button>
-                      <a href= "index.php?section=books">
-                  Cancel
-             </a>
+        <p>
+            <label>First Name</label><br>
+            <input
+                type="text"
+                name="customer_first_name"
+                value="<?= htmlspecialchars($customer['customer_first_name']) ?>"
+                required
+            >
+        </p>
 
+        <p>
+            <label>Last Name</label><br>
+            <input
+                type="text"
+                name="customer_last_name"
+                value="<?= htmlspecialchars($customer['customer_last_name']) ?>"
+                required
+            >
+        </p>
 
-            </form>
+        <p>
+            <label>Address</label><br>
+            <input
+                type="text"
+                name="customer_address"
+                value="<?= htmlspecialchars($customer['customer_address']) ?>"
+                required
+            >
+        </p>
 
-            <?php else : ?>
+        <button type="submit">Save</button>
 
-          <table border="1" cellpadding="8">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Book Title</th>
-                    <th>Book Author</th>
-                    <th>Book Category</th>
-                    <th>Created at</th>
-                    <th>Actions</th>
-                </tr>
-            <thead>
-            <tbody>
-                <?php foreach($books as $book): ?>
-                    <tr>
-                        <td>
-                            <?=htmlspecialchars($book['book_id']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($book['book_title']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($book['book_author']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($book['book_category']) ?>
-                        </td>
-                        <td>
-                            <?=htmlspecialchars($book['book_created_at']) ?>
-                        </td>
-                         <td>
-                               <a href="index.php?section=books&action=update&id=<?= $book['book_id'] ?>">Edit</a>
-                            |
-                            <a>Delete</a>
-                        </td>
-                    </tr>
-                <?php endforeach?>
-            </tbody>
+        <a href="index.php?section=customers">
+            Cancel
+        </a>
 
-        </table>
-    <?php endif;?>
-        <?php endif;?>
-
-    <?php if($section === 'borrow'): ?>
-        <h1>Borrow</h1>
-         <p>
-                <a href="index.php?section=borrow&action=create">
-                    Borrow a Book
-                </a>
-
-    </p>
+    </form>
 
 
-    <?php if($action=== 'create'):?>
-        <h3>Borrow a Book</h3>
-        
-        <form method="POST">
-            <p>
-                <label>Student: </label>
-                <br>
-                <select name="student_id" required>
-                    <option value="">
-                            -- select student --
-                    </option>
+<?php else: ?>
 
-                    <?php foreach($students as $student): ?>
-
-                            <option value=" <?= $student['student_id'] ?> ">
-                                <?= htmlspecialchars(
-                                    $student['student_first_name']
-                                    .' '.
-                                    $student['student_last_name']
-                                )?>
-                            </option>
-
-
-                    <?php endforeach; ?>
-                </select>
-            </p>
-
-
-            <p>
-                <label>Book: </label>
-                <br>
-                <select name="book_id" required>
-                    <option value="">
-                            -- select book --
-                    </option>
-
-                    <?php foreach($books as $book): ?>
-
-                            <option value=" <?= $book['book_id'] ?> ">
-                                <?= htmlspecialchars(
-                                    $book['book_title']
-                                    .' - '.
-                                    $book['book_author']
-                                )?>
-                            </option>
-
-
-                    <?php endforeach; ?>
-
-                </select>
-            </p>
-
-            <button type="submit">
-                Borrow
-            </button>
-            <a href="index.php?section=borrow">
-                Cancel
-            </a>
-
-
-        </form>
- 
-
-    <?php endif;?>
-
-
-         
-       <h2>Borrow Records</h2>
     <table border="1" cellpadding="8">
-            <thead>
+        <thead>
+            <tr>
+                <th>Customer ID</th>
+                <th>First Name</th>
+                <th>Last Name</th>
+                <th>Address</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($customers as $customer): ?>
                 <tr>
-                    <th>ID</th>
-                    <th>Student</th>
-                    <th>Book</th>
-                    <th>Book Author</th>
-                    <th>Borrow Date</th>
-                    <th>Returned Date</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <?php foreach($borrows as $borrow): ?>
-
-                    <tr>
-
-                        <td>
-                            <?= htmlspecialchars($borrow['borrow_id']) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $borrow['student_first_name']
-                                . " "
-                                . $borrow['student_last_name']
-                            ) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($borrow['book_title']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($borrow['book_author']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($borrow['borrow_date']) ?>
-                        </td>
-                      <td>
-                    <?= htmlspecialchars($borrow['borrow_return_date'] ?? 'Not Returned') ?>
-                     </td>
-
-
-
-                
-                <td>
-
-                            <?php if($borrow['borrow_return_date']): ?>
-
-                                Returned
-
-                            <?php else: ?>
-
-                               Borrowed
-                            
-                              <?php endif; ?>  
-
-                    </td>
+                    <td><?= htmlspecialchars($customer['customer_id']) ?></td>
+                    <td><?= htmlspecialchars($customer['customer_first_name']) ?></td>
+                    <td><?= htmlspecialchars($customer['customer_last_name']) ?></td>
+                    <td><?= htmlspecialchars($customer['customer_address']) ?></td>
+                    <td><?= htmlspecialchars($customer['customer_created_at']) ?></td>
+            
                     <td>
-
-                    <?php if(!$borrow['borrow_return_date']): ?>
-                        <a 
-                        href="index.php?section=borrow&action=return&id=<?= $borrow['borrow_id']?>"
-                        onclick="return confirm('Mark this book as returned?');"
-                    >
-                        Return
+                    <a href="index.php?section=customers&action=update&id=<?= $customer['customer_id'] ?>">
+                        Edit
                     </a>
-                     <?php endif; ?>  
+                    |
+               
+                      <a>Delete</a>
+                    
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>
 
-                    </td>
-
-                    </tr>
-                <?php endforeach; ?>
-                
-            </tbody>
-        </table>
-    <?php endif; ?>
-
-</body>
-
-
-
-<?php if (isset($_SESSION['alert'])): ?>
-
-     <script>
-         alert(<?=json_encode($_SESSION['alert'])?>);
-
-    </script>
-
-    <?php unset($_SESSION['alert']); ?>
-
+<?php endif; ?>
 <?php endif; ?>
 
 
-</html>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
-    <h1>Hello Manager</h1>
-     <a href="../auth/signout.php">Sign Out</a>
+
+
+<?php if ($section === 'categories'): ?>
+
+    <h2>Categories</h2>
+    <a href="index.php?section=categories&action=create">
+    Add Category
+    </a>
+
+    
+<?php if ($action === 'create'): ?>
+
+    <h3>Add Category</h3>
+
+    <form method="POST">
+
+        <label>Category Name</label><br>
+
+        <input type="text"
+            name="category_name"
+            required
+        />
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=categories">
+            Cancel
+        </a>
+
+    </form>
+
+    <?php elseif ($action === 'update' && isset($category)): ?>
+
+    <h3>Update Category</h3>
+
+    <form method="POST">
+
+        <input
+            type="text"
+            name="category_name"
+            value="<?= htmlspecialchars($category['category_name']) ?>"
+            required
+        >
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=categories">Cancel</a>
+
+    </form>
+<?php else: ?>
+
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>Category ID</th>
+                <th>Category Name</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($categories as $category): ?>
+                <tr>
+                    <td><?= htmlspecialchars($category['category_id']) ?></td>
+                    <td><?= htmlspecialchars($category['category_name']) ?></td>
+                    <td><?= htmlspecialchars($category['category_created_at'] ?? '') ?></td>
+                
+                <td>
+                <a href="index.php?section=categories&action=update&id=<?= $category['category_id'] ?>">
+                  Edit </a>
+                |
+                <a>Delete</a>
+            </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+
+<?php endif; ?>
+<?php endif; ?>
+
+
+
+
+
+<?php if ($section === 'products'): ?>
+
+    <h2>Products</h2>
+    <a href="index.php?section=products&action=create">
+    Add Product
+    </a>
+
+    <?php if ($action === 'create'): ?>
+
+    <h3>Add Product</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>Category</label><br>
+
+            <select name="category_id">
+                <option value="">-- Select Category --</option>
+
+                <?php foreach ($categoryOptions as $category): ?>
+
+                    <option value="<?= $category['category_id'] ?>">
+                        <?= htmlspecialchars($category['category_name']) ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <p>
+            <label>Description / Weight Range</label><br>
+
+            <input
+                type="text"
+                name="description"  
+                required
+            >
+        </p>
+
+        <p>
+            <label>Price</label><br>
+
+            <input
+                type="number"
+                name="price"
+                min="0"
+                step="1"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Availability</label><br>
+
+            <select name="availability">
+
+                <option value="available">Available</option>
+
+                <option value="unavailable">Unavailable</option>
+
+            </select>
+        </p>
+
+        <button type="submit">Save</button>
+
+        <a href="index.php?section=products">Cancel</a>
+
+    </form>
+
+<?php elseif ($action === 'update'): ?>
+
+    <h3>Update Product</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>Category</label><br>
+
+            <select name="category_id">
+                <option value="">-- Select Category --</option>
+
+                <?php foreach ($categoryOptions as $category): ?>
+
+                    <option
+                        value="<?= $category['category_id'] ?>"
+                        <?= $product['category_id'] == $category['category_id'] ? 'selected' : '' ?>
+                    >
+                        <?= htmlspecialchars($category['category_name']) ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <p>
+            <label>Description / Weight Range</label><br>
+
+            <input
+                type="text"
+                name="description"
+                value="<?= htmlspecialchars($product['description']) ?>"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Price</label><br>
+
+            <input
+                type="number"
+                name="price"
+                value="<?= $product['price'] ?>"
+                min="0"
+                step="1"
+                required
+            >
+        </p>
+
+        <p>
+            <label>Availability</label><br>
+
+            <select name="availability">
+
+                <option value="available"
+                    <?= $product['availability'] === 'available' ? 'selected' : '' ?>>
+                    Available
+                </option>
+
+                <option value="unavailable"
+                    <?= $product['availability'] === 'unavailable' ? 'selected' : '' ?>>
+                    Unavailable
+                </option>
+
+            </select>
+        </p>
+
+        <button type="submit">Update</button>
+
+        <a href="index.php?section=products">Cancel</a>
+
+    </form>
+    
+<?php else: ?>
+
+    <table border="1" cellpadding="8">
+
+        <thead>
+            <tr>
+                <th>Product ID</th>
+                <th>Category</th>
+                <th>Weight Range</th>
+                <th>Price</th>
+                <th>Availability</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($products as $product): ?>
+
+                <tr>
+                    <td><?= htmlspecialchars($product['product_id']) ?></td>
+
+                    <td>
+                        <?= htmlspecialchars($product['category_name'] ?? 'No category') ?>
+                    </td>
+
+                    <td><?= htmlspecialchars($product['description'] ?? '') ?></td>
+
+                    <td>₱<?= number_format((float) $product['price'], 2) ?></td>
+
+                    <td><?= htmlspecialchars($product['availability']) ?></td>
+
+                    <td><?= htmlspecialchars($product['product_created_at'] ?? '') ?></td>
+                    <td>
+                    <a href="index.php?section=products&action=update&id=<?= $product['product_id'] ?>">
+                    Edit
+                    </a>
+                     |
+                <a>Delete</a>
+            </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+
+    </table>
+
+<?php endif; ?>
+<?php endif; ?>
+
+
+<?php if ($section === 'orders'): ?>
+
+    <h2>Orders</h2>
+
+    <a href="index.php?section=orders&action=create">
+    Create Order
+</a>
+
+<?php if ($action === 'create'): ?>
+
+    <h3>Create Order</h3>
+
+    <form method="POST">
+
+        <p>
+            <label>Customer</label><br>
+
+            <select name="customer_id" required>
+
+                <option value="">-- Select Customer --</option>
+
+                <?php foreach ($customers as $customer): ?>
+
+                    <option value="<?= $customer['customer_id'] ?>">
+
+                        <?= htmlspecialchars(
+                            $customer['customer_first_name'] . ' ' .
+                            $customer['customer_last_name']
+                        ) ?>
+
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <p>
+            <label>Product</label><br>
+
+            <select name="product_id" required>
+
+                <option value="">-- Select Product --</option>
+
+                <?php foreach ($products as $product): ?>
+
+                    <option value="<?= $product['product_id'] ?>">
+
+                        <?= htmlspecialchars(
+                            ($product['category_name'] ?? 'Uncategorized') .
+                            ' - ' . ($product['description'] ?? '') .
+                            ' - ₱' . number_format((float) $product['price'], 2)
+                        ) ?>
+
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+        </p>
+
+        <button type="submit">Place Order</button>
+
+        <a href="index.php?section=orders">Cancel</a>
+
+    </form>
+<?php else: ?>
+
+    <table border="1" cellpadding="8">
+
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Order Date</th>
+                <th>Completed Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <?php foreach ($orders as $order): ?>
+
+                <tr>
+
+                    <td><?= htmlspecialchars($order['order_id']) ?></td>
+
+                    <td>
+                        <?= htmlspecialchars(
+                            $order['customer_first_name'] . ' ' .
+                            $order['customer_last_name']
+                        ) ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars(
+                            ($order['category_name'] ?? 'Uncategorized') .
+                            ' - ' . ($order['description'] ?? '')
+                        ) ?>
+                    </td>
+
+                    <td>₱<?= number_format((float) $order['price'], 2) ?></td>
+
+                    <td><?= htmlspecialchars($order['order_date']) ?></td>
+
+                    <td><?= htmlspecialchars($order['order_complete_date'] ?? 'Not completed') ?></td>
+
+                    <td>
+                        <?= $order['order_complete_date'] !== null
+                            ? 'Completed'
+                            : 'Pending' ?>
+                    </td>
+
+              
+
+                <td>
+
+    <?php if ($order['order_complete_date'] === null): ?>
+
+        <a
+            href="index.php?section=orders&action=complete&id=<?= $order['order_id'] ?>"
+            onclick="return confirm('Mark this order as completed?');"
+        >
+            Complete
+        </a>
+
+    <?php else: ?>
+
+        Completed
+
+    <?php endif; ?>
+
+</td>
+        </tr>     
+         <?php endforeach; ?>
+
+        </tbody>
+
+    </table>
+
+<?php endif; ?>
+<?php endif; ?>
+
 </body>
 </html>
