@@ -1,8 +1,70 @@
 <?php
 require_once '../../config/config.php';
+require_once '../../functions/csv.php';
+
+requireRole('manager');
 
 $section = $_GET['section'] ?? 'customers';
 $action = $_GET['action'] ?? '';
+$export = $_GET['export'] ?? '';
+
+
+if ($export !== '') {
+
+    // Allow only Orders CSV Export
+    if (!in_array($export, ['orders'], true)) {
+        http_response_code(403);
+        exit('Unauthorized export.');
+    }
+
+    // Export Orders
+    if ($export === 'orders') {
+
+        $stmt = $pdo->query("
+            SELECT
+                orders.order_id,
+                customers.customer_first_name,
+                customers.customer_last_name,
+                categories.category_name,
+                products.description,
+                products.price,
+                orders.order_date,
+                orders.order_complete_date,
+                CASE
+                    WHEN orders.order_complete_date IS NULL
+                    THEN 'Pending'
+                    ELSE 'Completed'
+                END AS status
+            FROM orders
+            INNER JOIN customers
+                ON orders.customer_id = customers.customer_id
+            INNER JOIN products
+                ON orders.product_id = products.product_id
+            LEFT JOIN categories
+                ON products.category_id = categories.category_id
+            ORDER BY orders.order_id DESC
+        ");
+
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        exportCsv('orders', [
+            'Order ID',
+            'First Name',
+            'Last Name',
+            'Category',
+            'Product Description',
+            'Price',
+            'Order Date',
+            'Completed Date',
+            'Status'
+        ], $rows);
+    }
+
+}
+
+
+/////////////////// EXPORT CSV //////////////////////////////
+
 
 
 // Fetch Customers
@@ -445,6 +507,7 @@ if ($section === 'orders' && $action === 'complete') {
         Add Customer
     </a>
 </p>
+
 <?php if ($action === 'create'): ?>
 
     <h3>Add Customer</h3>
@@ -856,11 +919,14 @@ if ($section === 'orders' && $action === 'complete') {
 <?php if ($section === 'orders'): ?>
 
     <h2>Orders</h2>
-
+    <a href="index.php?export=orders">
+    Export Orders CSV
+</a>
+<p>
     <a href="index.php?section=orders&action=create">
     Create Order
 </a>
-
+</p>
 <?php if ($action === 'create'): ?>
 
     <h3>Create Order</h3>
