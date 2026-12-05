@@ -37,7 +37,7 @@ if ($section === 'user-sessions') {
 }
 
 
-
+// export activity logs
 if($action == 'export'){
     if($section == 'activity-logs'){
         $stmt = $pdo->query("
@@ -75,6 +75,45 @@ if($action == 'export'){
         
     }
 }
+
+    // Export User Sessions
+    if($action == 'export'){
+    if ($section == 'user-sessions') {
+
+        $stmt = $pdo->query("
+            SELECT
+                session_id,
+                user_id,
+                session_start,
+                session_end,
+                session_duration
+            FROM user_sessions
+            ORDER BY session_start DESC
+        ");
+
+        $sessions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        logActivity(
+            $pdo,
+            $_SESSION['user_id'],
+            $_SESSION['user_email'],
+            'export_user_sessions',
+            'success'
+        );
+
+        exportCsv(
+            'user_sessions',
+            [
+                'Session ID',
+                'User ID',
+                'Session Start',
+                'Session End',
+                'Duration'
+            ],
+            $sessions
+        );
+    }
+    }
 
 
 
@@ -166,7 +205,11 @@ if($action == 'export'){
 
     <?php if ($section === 'user-sessions'): ?>
 
-    <h4>User Sessions</h4>
+ <h4>
+    User Sessions
+    <a href="index.php?section=user-sessions&amp;action=export">
+        Export CSV</a>
+</h4>
 
     <table border="1">
         <thead>
