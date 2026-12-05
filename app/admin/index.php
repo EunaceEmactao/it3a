@@ -1,7 +1,7 @@
 
 <?php 
 require_once '../../config/config.php';
-
+require_once '../../functions/csv.php';
 
 requireRole('admin');
 
@@ -31,10 +31,10 @@ $activities = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Titit's Crispy Lechon</title>
 </head>
 <body>
-    <h1>Hello Admin</h1>
+    <h1>Hello Admin!</h1>
     <a href="../auth/signout.php">Sign Out</a>
 
 
