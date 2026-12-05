@@ -20,6 +20,24 @@ ORDER BY activity_log_created_at DESC"
 $activities = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
+// QUERY #4 - Get User Sessions
+if ($section === 'user-sessions') {
+
+    $stmt = $pdo->query("
+        SELECT
+            user_sessions.*,
+            users.user_email
+        FROM user_sessions
+        INNER JOIN users
+            ON user_sessions.user_id = users.user_id
+        ORDER BY user_sessions.session_start DESC
+    ");
+
+    $sessions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+
+
 if($action == 'export'){
     if($section == 'activity-logs'){
         $stmt = $pdo->query("
@@ -74,8 +92,12 @@ if($action == 'export'){
 <body>
     <h1>Hello Admin!</h1>
     <a href="../auth/signout.php">Sign Out</a>
+    &nbsp;&nbsp;&nbsp;
+    <a href="index.php?section=activity-logs"> Activity Logs</a>
+    &nbsp;&nbsp;&nbsp;
+    <a href="index.php?section=user-sessions"> User Sessions</a>
 
-        
+      
 <?php if($section==='activity-logs'):?>
     <h4>Activity logs
         <a href="index.php?section=activity-logs&amp;action=export">Export CSV</a>
@@ -140,5 +162,42 @@ if($action == 'export'){
    </tbody>
     </table>
     <?php endif; ?>
+
+
+    <?php if ($section === 'user-sessions'): ?>
+
+    <h4>User Sessions</h4>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Session ID</th>
+                <th>User ID</th>
+                <th>Email</th>
+                <th>Session Start</th>
+                <th>Session End</th>
+                <th>Duration</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($sessions as $session): ?>
+                <tr>
+                    <td><?= htmlspecialchars($session['session_id']) ?></td>
+                    <td><?= htmlspecialchars($session['user_id']) ?></td>
+                    <td><?= htmlspecialchars($session['user_email']) ?></td>
+                    <td><?= htmlspecialchars($session['session_start']) ?></td>
+                    <td><?= htmlspecialchars($session['session_end'] ?? 'N/A') ?></td>
+                    <td><?= htmlspecialchars($session['session_duration'] ?? 'N/A') ?></td>
+                    <td>
+                        <?= $session['session_end'] === null ? 'Active' : 'Ended' ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+
+<?php endif; ?>
 </body>
 </html>
